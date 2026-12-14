@@ -1,0 +1,232 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile and DriveX navigation preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "voiceEnabled": {
+          "type": "boolean"
+        },
+        "voiceLang": {
+          "type": "string",
+          "enum": ["ru-RU", "en-US"]
+        },
+        "unitSystem": {
+          "type": "string",
+          "enum": ["metric", "imperial"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "voiceEnabled", "voiceLang", "unitSystem", "createdAt", "updatedAt"]
+    },
+    "FavoritePlace": {
+      "title": "FavoritePlace",
+      "description": "Saved favorite destination belonging to a user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["home", "work", "parking", "fuel", "favorite"]
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "label", "category", "address", "lat", "lng", "createdAt"]
+    },
+    "RouteHistoryItem": {
+      "title": "RouteHistoryItem",
+      "description": "Completed or planned navigation route saved to user history.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "fromLat": {
+          "type": "number"
+        },
+        "fromLng": {
+          "type": "number"
+        },
+        "toName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "toLat": {
+          "type": "number"
+        },
+        "toLng": {
+          "type": "number"
+        },
+        "distanceMeters": {
+          "type": "number"
+        },
+        "durationSeconds": {
+          "type": "number"
+        },
+        "routeType": {
+          "type": "string",
+          "enum": ["fastest", "shortest"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "fromName", "fromLat", "fromLng", "toName", "toLat", "toLng", "distanceMeters", "durationSeconds", "routeType", "createdAt"]
+    },
+    "RoadIncident": {
+      "title": "RoadIncident",
+      "description": "Shared crowdsourced road event such as accident, hazard, roadwork, traffic jam, or speed camera.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "type": {
+          "type": "string",
+          "enum": ["accident", "hazard", "roadwork", "traffic", "camera"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "confirmations": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "resolved"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "reporterUid", "reporterName", "type", "severity", "title", "description", "lat", "lng", "confirmations", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and navigation settings."
+    },
+    "/users/{userId}/favorites/{favoriteId}": {
+      "schema": { "$ref": "#/entities/FavoritePlace" },
+      "description": "User's saved favorite places."
+    },
+    "/users/{userId}/routeHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/RouteHistoryItem" },
+      "description": "User's route history."
+    },
+    "/roadIncidents/{incidentId}": {
+      "schema": { "$ref": "#/entities/RoadIncident" },
+      "description": "Crowdsourced road incidents visible on the navigation map."
+    }
+  }
+}

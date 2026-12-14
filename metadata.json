@@ -1,0 +1,6 @@
+{
+  "name": "DriveX",
+  "description": "Международный GPS-навигатор DriveX с интерактивной картой мира, построением маршрутов, голосовым помощником и дорожными событиями.",
+  "requestFramePermissions": ["geolocation", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

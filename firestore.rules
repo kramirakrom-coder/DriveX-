@@ -1,0 +1,197 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLat(lat) {
+      return (lat is float || lat is int) && lat >= -90 && lat <= 90;
+    }
+
+    function isValidLng(lng) {
+      return (lng is float || lng is int) && lng >= -180 && lng <= 180;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'voiceEnabled', 'voiceLang', 'unitSystem', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'photoURL', 'voiceEnabled', 'voiceLang', 'unitSystem', 'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == userId && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+      && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+      && data.voiceEnabled is bool
+      && data.voiceLang is string && data.voiceLang in ['ru-RU', 'en-US']
+      && data.unitSystem is string && data.unitSystem in ['metric', 'imperial']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidFavoritePlace(data, userId, favoriteId) {
+      return data.keys().hasAll([
+        'id', 'userId', 'label', 'category', 'address', 'lat', 'lng', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'userId', 'label', 'category', 'address', 'lat', 'lng', 'createdAt'
+      ])
+      && data.id is string && data.id == favoriteId && isValidId(data.id)
+      && data.userId is string && data.userId == userId && isValidId(data.userId)
+      && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+      && data.category is string && data.category in ['home', 'work', 'parking', 'fuel', 'favorite']
+      && data.address is string && data.address.size() >= 1 && data.address.size() <= 240
+      && isValidLat(data.lat)
+      && isValidLng(data.lng)
+      && data.createdAt is timestamp;
+    }
+
+    function isValidRouteHistoryItem(data, userId, historyId) {
+      return data.keys().hasAll([
+        'id', 'userId', 'fromName', 'fromLat', 'fromLng', 'toName', 'toLat', 'toLng',
+        'distanceMeters', 'durationSeconds', 'routeType', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'userId', 'fromName', 'fromLat', 'fromLng', 'toName', 'toLat', 'toLng',
+        'distanceMeters', 'durationSeconds', 'routeType', 'createdAt'
+      ])
+      && data.id is string && data.id == historyId && isValidId(data.id)
+      && data.userId is string && data.userId == userId && isValidId(data.userId)
+      && data.fromName is string && data.fromName.size() >= 1 && data.fromName.size() <= 200
+      && isValidLat(data.fromLat)
+      && isValidLng(data.fromLng)
+      && data.toName is string && data.toName.size() >= 1 && data.toName.size() <= 200
+      && isValidLat(data.toLat)
+      && isValidLng(data.toLng)
+      && (data.distanceMeters is float || data.distanceMeters is int) && data.distanceMeters >= 0 && data.distanceMeters <= 50000000
+      && (data.durationSeconds is float || data.durationSeconds is int) && data.durationSeconds >= 0 && data.durationSeconds <= 5000000
+      && data.routeType is string && data.routeType in ['fastest', 'shortest']
+      && data.createdAt is timestamp;
+    }
+
+    function isValidRoadIncident(data, incidentId) {
+      return data.keys().hasAll([
+        'id', 'reporterUid', 'reporterName', 'type', 'severity', 'title', 'description',
+        'lat', 'lng', 'confirmations', 'status', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'reporterUid', 'reporterName', 'type', 'severity', 'title', 'description',
+        'lat', 'lng', 'confirmations', 'status', 'createdAt', 'updatedAt'
+      ])
+      && data.id is string && data.id == incidentId && isValidId(data.id)
+      && data.reporterUid is string && isValidId(data.reporterUid)
+      && data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 60
+      && data.type is string && data.type in ['accident', 'hazard', 'roadwork', 'traffic', 'camera']
+      && data.severity is string && data.severity in ['low', 'medium', 'high']
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+      && data.description is string && data.description.size() <= 300
+      && isValidLat(data.lat)
+      && isValidLng(data.lng)
+      && data.confirmations is int && data.confirmations >= 1 && data.confirmations <= 10000
+      && data.status is string && data.status in ['active', 'resolved']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'voiceEnabled', 'voiceLang', 'unitSystem', 'updatedAt']);
+      allow delete: if false;
+
+      match /favorites/{favoriteId} {
+        allow get: if isValidId(userId) && isValidId(favoriteId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(favoriteId)
+          && isOwner(userId)
+          && isValidFavoritePlace(incoming(), userId, favoriteId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(favoriteId) && isOwner(userId);
+      }
+
+      match /routeHistory/{historyId} {
+        allow get: if isValidId(userId) && isValidId(historyId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(historyId)
+          && isOwner(userId)
+          && isValidRouteHistoryItem(incoming(), userId, historyId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(historyId) && isOwner(userId);
+      }
+    }
+
+    match /roadIncidents/{incidentId} {
+      allow get: if isValidId(incidentId) && resource != null && existing().status in ['active', 'resolved'];
+      allow list: if resource.data.status == 'active';
+      allow create: if isVerified()
+        && isValidId(incidentId)
+        && isValidRoadIncident(incoming(), incidentId)
+        && incoming().reporterUid == request.auth.uid
+        && incoming().status == 'active'
+        && incoming().confirmations == 1
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(incidentId)
+        && isValidRoadIncident(incoming(), incidentId)
+        && existing().status == 'active'
+        && incoming().reporterUid == existing().reporterUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['confirmations', 'updatedAt'])
+            && incoming().confirmations == existing().confirmations + 1)
+          ||
+          (existing().reporterUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && incoming().status == 'resolved')
+        );
+      allow delete: if isVerified()
+        && isValidId(incidentId)
+        && existing().reporterUid == request.auth.uid;
+    }
+  }
+}
